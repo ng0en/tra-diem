@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tra điểm Hóa đại cương</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#12171a);--card:light-dark(#fff,#1b2226);--ink:light-dark(#18211f,#e8ece9);--mute:light-dark(#5f6b67,#9aa6a2);--line:light-dark(#e2ddd2,#2c3539);--pri:light-dark(#0f5c4d,#4fc3a6);--pri-ink:light-dark(#fff,#0b1a16);--warn:light-dark(#b3261e,#ff8a80);--gold:light-dark(#a66a00,#f2b84b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--pri);color:var(--pri-ink);padding:28px max(5vw,16px) 64px}
+header h1{margin:0;font-size:clamp(26px,5vw,36px);line-height:1.1}
+header p{margin:6px 0 0;opacity:.85;font-size:15px}
+main{max-width:560px;margin:-44px auto 40px;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 6px 24px rgb(0 0 0/.06)}
+label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+label small{font-weight:400;color:var(--mute)}
+input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:transparent;color:inherit}
+input:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 25%,transparent)}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;min-height:46px;padding:0 18px;cursor:pointer}
+.go{width:100%;margin-top:20px;background:var(--pri);color:var(--pri-ink);font-size:17px}
+.go:disabled{opacity:.6;cursor:wait}
+.msg{margin:14px 0 0;color:var(--warn);font-size:15px;min-height:1.2em}
+.note{color:var(--mute);font-size:13px;margin:16px 0 0}
+.cls{margin-top:14px}.cls h3.ct{margin:0;font-size:17px}.cls .cm{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.who{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.who h2{margin:0;font-size:22px;line-height:1.2}
+.who p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.ghost{background:transparent;border:1.5px solid var(--line);color:inherit;min-height:40px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:14px}
+.tile h4{margin:0;font-size:13px;font-weight:500;color:var(--mute)}
+.tile h3{margin:0;font-size:13px;font-weight:500;color:var(--mute)}
+.big{font-size:44px;font-weight:700;line-height:1.05;margin-top:6px;font-variant-numeric:tabular-nums}
+.big small{font-size:16px;font-weight:500;color:var(--mute)}
+.bonus .big{color:var(--gold)}
+.sub{font-size:13px;color:var(--mute);margin-top:4px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.live i{width:8px;height:8px;border-radius:50%;background:#2fbf71;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.detail{margin-top:14px;font-size:14px;border-top:1px dashed var(--line);padding-top:12px}
+.detail b{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+.flash{animation:fl 1.2s}
+@keyframes fl{0%{background:color-mix(in srgb,var(--gold) 35%,transparent)}100%{background:transparent}}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.big{font-size:40px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="t">Tra điểm Hóa đại cương</h1>
+  <p id="s">Đang tải…</p>
+</header>
+<main>
+  <form class="card" id="f" autocomplete="off" novalidate>
+    <label for="name">Họ và tên <small>(có dấu hay không dấu đều được)</small></label>
+    <input id="name" placeholder="Ví dụ: Nguyễn Văn An" required>
+    <label for="mssv">Mã số sinh viên</label>
+    <input id="mssv" inputmode="numeric" placeholder="Ví dụ: 26161275" required>
+    <label for="dob">Ngày sinh <small>(dd/mm/yyyy)</small></label>
+    <input id="dob" inputmode="numeric" placeholder="Ví dụ: 05/09/2008" maxlength="10" required>
+    <button class="go" id="go" type="submit">Tra điểm</button>
+    <p class="msg" id="msg" role="alert"></p>
+    <p class="note">Thông tin chỉ dùng để mở hồ sơ của chính bạn; điểm được mã hóa và chỉ giải mã được khi nhập đúng cả 3 thông tin.</p>
+  </form>
+
+  <section id="res" hidden aria-live="polite">
+    <div class="card who">
+      <div><h2 id="rName"></h2><p id="rInfo"></p></div>
+      <button class="ghost" id="out" type="button">Tra người khác</button>
+    </div>
+    <div id="classes"></div>
+    <p class="note" style="text-align:center"><span class="live"><i></i>Điểm cộng cập nhật trực tiếp khi thầy ghi nhận</span></p>
+  </section>
+</main>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore, doc, getDoc, getDocs, collection, onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {firebaseConfig, SITE} from "./firebase-config.js";
+import {normName, normDob, deriveKeys, decrypt, bonusPoints, fmt} from "./common.js";
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+$("t").textContent = SITE.title; $("s").textContent = SITE.sub; document.title = SITE.title;
+const db = getFirestore(initializeApp(firebaseConfig));
+
+$("dob").addEventListener("input", e => {
+  if (e.inputType && e.inputType.startsWith("delete")) return;
+  let v = e.target.value.replace(/[^\d/]/g, "");
+  if (/^\d{2}$/.test(v) || /^\d{2}\/\d{2}$/.test(v)) v += "/";
+  e.target.value = v.slice(0, 10);
+});
+
+let fails = 0, waitUntil = 0, unsubs = [];
+
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("name").value, mssv = $("mssv").value.replace(/\s/g, ""), dob = normDob($("dob").value);
+  $("msg").textContent = "";
+  if (Date.now() < waitUntil) { $("msg").textContent = `Bạn nhập sai nhiều lần. Vui lòng thử lại sau ${Math.ceil((waitUntil - Date.now()) / 1000)} giây.`; return; }
+  if (normName(name).split(" ").length < 2) { $("msg").textContent = "Vui lòng nhập đầy đủ họ và tên."; return; }
+  if (!/^\d{6,12}$/.test(mssv)) { $("msg").textContent = "MSSV chỉ gồm chữ số."; return; }
+  if (!dob) { $("msg").textContent = "Ngày sinh chưa đúng dạng dd/mm/yyyy."; return; }
+  $("go").disabled = true; $("go").textContent = "Đang kiểm tra…";
+  try {
+    const [{id, key}, cs] = await Promise.all([deriveKeys(name, mssv, dob), getDocs(collection(db, "classes"))]);
+    const classes = cs.docs.map(d => ({cid: d.id, ...d.data()}));
+    const found = (await Promise.all(classes.map(async c => {
+      const sn = await getDoc(doc(db, "classes", c.cid, "students", id));
+      if (!sn.exists()) return null;
+      const d = sn.data();
+      return {c, data: await decrypt(key, d.iv, d.enc)};
+    }))).filter(Boolean);
+    if (!found.length) throw new Error("notfound");
+    fails = 0; show(id, found);
+  } catch (err) {
+    console.error(err);
+    if (err.message === "notfound" || err.name === "OperationError") {
+      fails++; if (fails >= 5) { waitUntil = Date.now() + 30000; fails = 0; }
+      $("msg").textContent = "Không tìm thấy hồ sơ. Kiểm tra lại họ tên, MSSV và ngày sinh (dd/mm/yyyy) như trong danh sách lớp.";
+    } else $("msg").textContent = "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.";
+  } finally { $("go").disabled = false; $("go").textContent = "Tra điểm"; }
+});
+
+function show(id, found) {
+  $("f").hidden = true; $("res").hidden = false;
+  const d0 = found[0].data;
+  $("rName").textContent = d0.name;
+  $("rInfo").textContent = "MSSV " + d0.mssv + (d0.lop ? " · Lớp " + d0.lop : "");
+  unsubs.forEach(u => u()); unsubs = [];
+  const box = $("classes"); box.textContent = "";
+  found.sort((a, b) => (a.c.order || 0) - (b.c.order || 0)).forEach(({c, data}) => {
+    const card = el("article", "card cls");
+    card.append(el("h3", "ct", c.ten || "Lớp"), el("p", "cm", [c.ma, c.nhom ? "Nhóm " + c.nhom : "", c.hk].filter(Boolean).join(" · ")));
+    const grid = el("div", "grid"), detail = el("div", "detail"); let hasDetail = false;
+    for (const sc of data.scores || []) {
+      const t = el("div", "tile"); t.append(el("h4", null, sc.ten));
+      const big = el("div", "big", sc.diem == null ? "–" : fmt(sc.diem));
+      if (sc.diem != null) big.append(el("small", null, " /" + (sc.thang || 10)));
+      t.append(big); if (sc.ghiChu) t.append(el("div", "sub", sc.ghiChu));
+      grid.append(t);
+      if (sc.diem != null && Array.isArray(sc.sai)) {
+        hasDetail = true;
+        const p = el("div"); p.append(el("b", null, sc.sai.length ? sc.ten + " – các câu sai:" : sc.ten + ": làm đúng tất cả các câu."));
+        detail.append(p);
+        if (sc.sai.length) { const ch = el("div", "chips"); sc.sai.forEach(q => ch.append(el("span", null, "Câu " + q + ((sc.trong || []).includes(q) ? " (bỏ trống)" : "")))); detail.append(ch); }
+      }
+    }
+    const bt = el("div", "tile bonus"), bp = el("div", "big", "0"), bs = el("div", "sub", "");
+    bt.append(el("h4", null, "Điểm cộng"), bp, bs); grid.append(bt);
+    card.append(grid); if (hasDetail) card.append(detail);
+    box.append(card);
+    let count = 0, cfg = c, shownAt = Date.now();
+    const render = () => {
+      const pts = bonusPoints(count, cfg);
+      bp.textContent = pts == null ? String(count) : "+" + fmt(pts);
+      bs.textContent = pts == null ? `${count} lần đóng góp · thầy chưa công bố mức quy đổi`
+        : `${count} lần đóng góp × ${fmt(cfg.rate)} điểm` + (cfg.max > 0 ? ` (tối đa ${fmt(cfg.max)})` : "");
+      if (Date.now() - shownAt > 2000) { bt.classList.remove("flash"); void bt.offsetWidth; bt.classList.add("flash"); }
+    };
+    unsubs.push(onSnapshot(doc(db, "classes", c.cid, "students", id), s => { count = (s.data() || {}).bonus || 0; render(); }, console.error));
+    unsubs.push(onSnapshot(doc(db, "classes", c.cid), s => { cfg = s.data() || {}; render(); }, console.error));
+  });
+}
+
+$("out").addEventListener("click", () => {
+  unsubs.forEach(u => u()); unsubs = [];
+  $("res").hidden = true; $("f").hidden = false; $("f").reset(); $("name").focus();
+});
+</script>
+</body>
+</html>

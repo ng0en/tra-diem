@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Giáo viên – Điểm cộng</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#12171a);--card:light-dark(#fff,#1b2226);--ink:light-dark(#18211f,#e8ece9);--mute:light-dark(#5f6b67,#9aa6a2);--line:light-dark(#e2ddd2,#2c3539);--pri:light-dark(#0f5c4d,#4fc3a6);--pri-ink:light-dark(#fff,#0b1a16);--warn:light-dark(#b3261e,#ff8a80);--gold:light-dark(#a66a00,#f2b84b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--pri);color:var(--pri-ink);padding:18px max(4vw,16px);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px}header p{margin:2px 0 0;font-size:14px;opacity:.85}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer;background:var(--pri);color:var(--pri-ink)}
+button.ghost{background:transparent;color:inherit;border:1.5px solid var(--line)}
+header button.ghost{border-color:rgb(255 255 255/.5);color:var(--pri-ink)}
+input,select{font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:inherit}
+input:focus,select:focus{outline:2px solid var(--pri);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
+.conv h2,.seed summary{margin:0 0 10px;font-size:17px}
+.conv .st{font-size:14px;color:var(--mute);margin:10px 0 0}
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;gap:10px;flex-wrap:wrap}
+.tools input{flex:1 1 260px}
+.stats{font-size:14px;color:var(--mute);margin:0 0 8px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:600;background:color-mix(in srgb,var(--line) 35%,transparent)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cnt{font-size:20px;font-weight:700}
+.pts{color:var(--gold);font-weight:700}
+.act{white-space:nowrap;text-align:right}
+.act button{min-height:44px;min-width:44px;padding:0 12px}
+.act .plus{min-width:72px;font-size:18px}
+.act .minus{background:transparent;color:inherit;border:1.5px solid var(--line);margin-right:6px}
+tr.hit{animation:hit 1s}
+@keyframes hit{0%{background:color-mix(in srgb,var(--gold) 35%,transparent)}100%{background:transparent}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgb(0 0 0/.25);max-width:92vw}
+.toast button{min-height:36px;background:var(--gold);color:#111}
+.gate{max-width:480px;margin:60px auto;text-align:center}
+.err{color:var(--warn)}
+.seed p{font-size:14px;color:var(--mute)}
+@media(max-width:640px){.hide-s{display:none}th,td{padding:8px 6px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Điểm cộng – trang giáo viên</h1><p id="sub"></p></div>
+  <div class="row"><span id="who" style="font-size:14px"></span><button class="ghost" id="logout" hidden>Đăng xuất</button></div>
+</header>
+
+<div class="gate card" id="gate">
+  <p>Đăng nhập bằng tài khoản Google của thầy để ghi điểm cộng.</p>
+  <button id="login">Đăng nhập Google</button>
+  <p class="err" id="gerr"></p>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <div class="row" style="margin-bottom:12px"><label style="flex:1 1 320px">Lớp đang ghi điểm cộng<select id="cls"></select></label></div>
+  <p class="stats" id="noclass" hidden>Chưa có lớp nào. Mở mục "Thêm lớp / cập nhật điểm" ở cuối trang để tải file dữ liệu lớp lên.</p>
+  <section class="card conv">
+    <h2>Quy đổi điểm cộng (riêng cho lớp này)</h2>
+    <div class="row">
+      <label>1 lần đóng góp = (điểm)<input id="rate" type="number" step="0.05" min="0" inputmode="decimal" style="width:140px" placeholder="vd 0,25"></label>
+      <label>Tối đa (điểm, để trống = không giới hạn)<input id="max" type="number" step="0.25" min="0" inputmode="decimal" style="width:140px" placeholder="vd 1"></label>
+      <button id="apply">Quy đổi &amp; công bố</button>
+      <button class="ghost" id="hide">Ẩn quy đổi</button>
+    </div>
+    <p class="st" id="cst"></p>
+  </section>
+
+  <div class="tools">
+    <input id="q" type="search" placeholder="Gõ tên (không dấu cũng được) hoặc MSSV…" autofocus>
+    <select id="lop"><option value="">Tất cả lớp</option></select>
+    <select id="sort"><option value="stt">Theo STT</option><option value="ten">Theo tên</option><option value="cnt">Nhiều đóng góp nhất</option></select>
+    <button class="ghost" id="csv">Tải CSV</button>
+  </div>
+  <p class="stats" id="stats"></p>
+  <div style="overflow-x:auto"><table>
+    <thead id="th"></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+
+  <details class="card seed" style="margin-top:14px">
+    <summary>Thêm lớp / cập nhật điểm</summary>
+    <p>Chọn file <b>du-lieu-….json</b> của lớp (Claude tạo từ danh sách lớp, lưu trên máy thầy – không đưa lên GitHub). Lớp chưa có sẽ được thêm mới; lớp đã có sẽ được cập nhật điểm, <b>không mất</b> số lần đóng góp và mức quy đổi đã đặt.</p>
+    <div class="row"><input type="file" id="file" accept=".json"><button id="upload" disabled>Tải lên Firestore</button></div>
+    <p id="ust"></p>
+  </details>
+</div>
+
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo">Hoàn tác</button></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore, doc, setDoc, increment, collection, onSnapshot, writeBatch, serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {firebaseConfig, TEACHER_EMAIL, SITE} from "./firebase-config.js";
+import {normName, bonusPoints, fmt} from "./common.js";
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+$("sub").textContent = SITE.sub;
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+let classes = [], cid = null, cls = null, roster = [], bonus = {}, cols = [], unsubs = [], clsUnsub = null, seed = null;
+const store = {get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }};
+
+$("login").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => $("gerr").textContent = "Đăng nhập lỗi: " + e.code);
+$("logout").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, u => {
+  if (clsUnsub) clsUnsub(); clsUnsub = null; unsubs.forEach(f => f()); unsubs = [];
+  const ok = u && u.email && u.email.toLowerCase() === TEACHER_EMAIL.toLowerCase();
+  $("gate").hidden = !!ok; $("app").hidden = !ok; $("logout").hidden = !u;
+  $("who").textContent = u ? u.email : "";
+  $("gerr").textContent = u && !ok ? "Tài khoản này không phải tài khoản giáo viên đã khai báo." : "";
+  if (!ok) return;
+  clsUnsub = onSnapshot(collection(db, "classes"), s => {
+    classes = s.docs.map(d => ({cid: d.id, ...d.data()})).sort((a, b) => (a.order || 0) - (b.order || 0) || a.cid.localeCompare(b.cid));
+    const sel = $("cls"); sel.textContent = "";
+    classes.forEach(c => sel.add(new Option(`${c.ten || ""} – ${c.ma || ""}${c.nhom ? " – Nhóm " + c.nhom : ""}${c.hk ? " (" + c.hk + ")" : ""}`, c.cid)));
+    $("noclass").hidden = classes.length > 0;
+    const want = cid && classes.some(c => c.cid === cid) ? cid : (classes.some(c => c.cid === store.get("gv-cls")) ? store.get("gv-cls") : classes[0]?.cid);
+    if (want) { sel.value = want; if (want !== cid) openClass(want); else { cls = classes.find(c => c.cid === cid); showCfg(); render(); } }
+    else { cid = null; roster = []; render(); }
+  }, err);
+});
+$("cls").onchange = e => openClass(e.target.value);
+
+function openClass(id) {
+  unsubs.forEach(f => f()); unsubs = []; cid = id; store.set("gv-cls", id);
+  cls = classes.find(c => c.cid === id); roster = []; bonus = {}; showCfg(); render();
+  unsubs.push(onSnapshot(collection(db, "classes", id, "roster"), s => {
+    roster = s.docs.map(d => ({mssv: d.id, ...d.data()}));
+    roster.forEach(r => r.key = normName(r.name) + " " + r.mssv);
+    cols = (cls && cls.cot && cls.cot.length) ? cls.cot : [...new Set(roster.flatMap(r => Object.keys(r.diem || {})))];
+    const lops = [...new Set(roster.map(r => r.lop).filter(Boolean))].sort();
+    const cur = $("lop").value; $("lop").length = 1;
+    lops.forEach(l => $("lop").add(new Option("Lớp " + l, l))); $("lop").value = lops.includes(cur) ? cur : "";
+    render();
+  }, err));
+  unsubs.push(onSnapshot(collection(db, "classes", id, "students"), s => {
+    const changed = [];
+    s.docChanges().forEach(c => { if (c.type !== "removed") { bonus[c.doc.id] = c.doc.data().bonus || 0; changed.push(c.doc.id); } });
+    render();
+    if (changed.length < 5) changed.forEach(x => { const tr = document.querySelector(`tr[data-id="${x}"]`); if (tr) { tr.classList.remove("hit"); void tr.offsetWidth; tr.classList.add("hit"); } });
+  }, err));
+}
+function showCfg() {
+  const c = cls || {};
+  $("cst").textContent = c.rate > 0
+    ? `Đang công bố: 1 lần = ${fmt(c.rate)} điểm` + (c.max > 0 ? `, tối đa ${fmt(c.max)} điểm.` : ", không giới hạn.") + " Sinh viên thấy ngay điểm quy đổi."
+    : "Chưa công bố – sinh viên chỉ thấy số lần đóng góp.";
+  if (document.activeElement !== $("rate") && document.activeElement !== $("max")) { $("rate").value = c.rate || ""; $("max").value = c.max || ""; }
+}
+function err(e) { console.error(e); alert2("Lỗi Firestore: " + e.code + " – kiểm tra Rules và email giáo viên."); }
+
+function render() {
+  const th = $("th"); th.textContent = ""; const hr = el("tr");
+  [["STT", "n"], ["MSSV", "hide-s"], ["Họ và tên"], ["Lớp", "hide-s"], ...cols.map(c => [c, "n hide-s"]), ["Đóng góp", "n"], ["Điểm cộng", "n"], [""]].forEach(([t, c]) => hr.append(el("th", c, t)));
+  th.append(hr);
+  const q = normName($("q").value), lop = $("lop").value, sort = $("sort").value;
+  let rows = roster.filter(r => (!lop || r.lop === lop) && (!q || r.key.includes(q)));
+  rows.sort(sort === "ten" ? (a, b) => normName(a.name.split(" ").pop()).localeCompare(normName(b.name.split(" ").pop())) || a.stt - b.stt
+    : sort === "cnt" ? (a, b) => (bonus[b.id] || 0) - (bonus[a.id] || 0) || a.stt - b.stt : (a, b) => a.stt - b.stt);
+  const tb = $("tb"); tb.textContent = "";
+  for (const r of rows) {
+    const c = bonus[r.id] || 0, p = bonusPoints(c, cls);
+    const tr = el("tr"); tr.dataset.id = r.id;
+    const td = (t, k) => { const x = el("td", k, t); tr.append(x); return x; };
+    td(r.stt, "n"); td(r.mssv, "hide-s"); td(r.name); td(r.lop, "hide-s");
+    cols.forEach(k => { const v = (r.diem || {})[k]; td(v == null ? "–" : fmt(v), "n hide-s"); });
+    td(c, "n cnt"); td(p == null ? "–" : "+" + fmt(p), "n pts");
+    const a = td("", "act");
+    const mi = el("button", "minus", "−1"); mi.title = "Bớt 1 lần"; mi.disabled = c <= 0; mi.onclick = () => add(r, -1);
+    const pl = el("button", "plus", "+1"); pl.title = "Ghi nhận 1 lần đóng góp"; pl.onclick = () => add(r, 1);
+    a.append(mi, pl); tb.append(tr);
+  }
+  const tot = roster.reduce((s, r) => s + (bonus[r.id] || 0), 0), who = roster.filter(r => bonus[r.id] > 0).length;
+  $("stats").textContent = cid ? `${rows.length}/${roster.length} sinh viên · tổng ${tot} lần đóng góp · ${who} bạn đã có điểm cộng` : "";
+}
+["q", "lop", "sort"].forEach(id => $(id).addEventListener("input", render));
+$("q").addEventListener("keydown", e => { if (e.key === "Enter" && document.querySelectorAll("#tb tr").length === 1) document.querySelector("#tb .plus").click(); });
+
+let last = null, tt = 0;
+async function add(r, d) {
+  if (!cid || (d < 0 && !(bonus[r.id] > 0))) return;
+  const at = cid;
+  try {
+    await setDoc(doc(db, "classes", at, "students", r.id), {bonus: increment(d), at: serverTimestamp()}, {merge: true});
+    last = {r, d, at}; $("tmsg").textContent = (d > 0 ? "+1 cho " : "−1 cho ") + r.name; $("undo").hidden = false; $("toast").hidden = false;
+    clearTimeout(tt); tt = setTimeout(() => $("toast").hidden = true, 6000);
+  } catch (e) { err(e); }
+}
+$("undo").onclick = async () => {
+  if (!last) return; const {r, d, at} = last; last = null; $("undo").hidden = true;
+  await setDoc(doc(db, "classes", at, "students", r.id), {bonus: increment(-d)}, {merge: true}).catch(err);
+  alert2("Đã hoàn tác.");
+};
+function alert2(m) { $("tmsg").textContent = m; $("undo").hidden = true; $("toast").hidden = false; clearTimeout(tt); tt = setTimeout(() => $("toast").hidden = true, 8000); }
+
+const num = v => parseFloat(String(v).replace(",", "."));
+$("apply").onclick = async () => {
+  if (!cid) return; const rate = num($("rate").value), max = num($("max").value);
+  if (!(rate > 0)) { alert2("Nhập số điểm cho 1 lần đóng góp (lớn hơn 0)."); return; }
+  await setDoc(doc(db, "classes", cid), {rate, max: max > 0 ? max : 0}, {merge: true}).then(() => alert2("Đã quy đổi và công bố cho lớp này.")).catch(err);
+};
+$("hide").onclick = () => cid && setDoc(doc(db, "classes", cid), {rate: 0, max: 0}, {merge: true}).then(() => alert2("Đã ẩn quy đổi.")).catch(err);
+
+$("csv").onclick = () => {
+  if (!cid) return;
+  const esc = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const lines = [["STT", "MSSV", "Họ và tên", "Lớp", ...cols, "Số lần đóng góp", "Điểm cộng"].map(esc).join(",")];
+  [...roster].sort((a, b) => a.stt - b.stt).forEach(r => { const c = bonus[r.id] || 0, p = bonusPoints(c, cls);
+    lines.push([r.stt, r.mssv, r.name, r.lop, ...cols.map(k => (r.diem || {})[k] == null ? "" : fmt(r.diem[k])), c, p == null ? "" : fmt(p)].map(esc).join(",")); });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], {type: "text/csv"}));
+  a.download = `diem-cong-${(cls && (cls.ma + "-N" + cls.nhom)) || cid}-${new Date().toLocaleDateString("vi-VN").replace(/\//g, "-")}.csv`; a.click();
+};
+
+$("file").onchange = async e => {
+  seed = null; $("upload").disabled = true;
+  try { const j = JSON.parse(await e.target.files[0].text());
+    if (j.version !== 2 || !j.cls || !j.cls.id || !j.students || !j.roster) throw 0; seed = j;
+    const exists = classes.some(c => c.cid === j.cls.id);
+    $("ust").textContent = `${exists ? "Cập nhật" : "Thêm mới"} lớp ${j.cls.ten} – ${j.cls.ma} – Nhóm ${j.cls.nhom} (${j.cls.hk}): ${j.roster.length} sinh viên, cột điểm: ${(j.cls.cot || []).join(", ") || "chưa có"}.`;
+    $("upload").disabled = false;
+  } catch { $("ust").textContent = "File không đúng định dạng (cần file dữ liệu lớp do Claude tạo)."; }
+};
+$("upload").onclick = async () => {
+  if (!seed) return; $("upload").disabled = true; $("ust").textContent = "Đang tải lên…";
+  try {
+    const c = seed.cls, exists = classes.some(x => x.cid === c.id);
+    const ops = [[doc(db, "classes", c.id), {ten: c.ten || "", ma: c.ma || "", nhom: c.nhom || "", hk: c.hk || "", cot: c.cot || [], ...(exists ? {} : {order: Date.now()})}, true]];
+    seed.students.forEach(s => ops.push([doc(db, "classes", c.id, "students", s.id), {iv: s.iv, enc: s.enc}, true]));
+    seed.roster.forEach(r => ops.push([doc(db, "classes", c.id, "roster", r.mssv), {stt: r.stt, name: r.name, lop: r.lop || "", id: r.id, diem: r.diem || {}}, false]));
+    for (let i = 0; i < ops.length; i += 400) {
+      const b = writeBatch(db);
+      ops.slice(i, i + 400).forEach(([ref, data, merge]) => merge ? b.set(ref, data, {merge: true}) : b.set(ref, data));
+      await b.commit();
+    } $("ust").textContent = `Xong! Đã tải lên ${seed.students.length} sinh viên của lớp ${c.ma} – Nhóm ${c.nhom}.`;
+    $("cls").value = c.id; openClass(c.id);
+  } catch (e) { err(e); $("ust").textContent = "Lỗi: " + e.code; $("upload").disabled = false; }
+};
+</script>
+</body>
+</html>
