@@ -37,6 +37,8 @@ button{font:inherit;font-weight:600;border:0;border-radius:10px;min-height:46px;
 .big{font-size:44px;font-weight:700;line-height:1.05;margin-top:6px;font-variant-numeric:tabular-nums}
 .big small{font-size:16px;font-weight:500;color:var(--mute)}
 .bonus .big{color:var(--gold)}
+.qt{border-color:var(--pri);border-width:2px}
+.qt .big{color:var(--pri)}
 .sub{font-size:13px;color:var(--mute);margin-top:4px}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
 .live i{width:8px;height:8px;border-radius:50%;background:#2fbf71;animation:pulse 1.6s infinite}
@@ -83,7 +85,7 @@ button{font:inherit;font-weight:600;border:0;border-radius:10px;min-height:46px;
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getFirestore, doc, getDoc, getDocs, collection, onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig, SITE} from "./firebase-config.js";
-import {normName, normDob, deriveKeys, decrypt, bonusPoints, fmt} from "./common.js";
+import {normName, normDob, deriveKeys, decrypt, bonusPoints, fmt, processScore, qtFormula} from "./common.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -154,6 +156,10 @@ function show(id, found) {
     }
     const bt = el("div", "tile bonus"), bp = el("div", "big", "0"), bs = el("div", "sub", "");
     bt.append(el("h4", null, "Điểm cộng"), bp, bs); grid.append(bt);
+    const diem = Object.fromEntries((data.scores || []).map(x => [x.ten, x.diem]));
+    let qtTile = null, qp, qs, qh;
+    const mkQt = () => { qtTile = el("div", "tile qt"); qh = el("h4"); qp = el("div", "big", "–"); qs = el("div", "sub", "");
+      qtTile.append(qh, qp, qs); grid.append(qtTile); };
     card.append(grid); if (hasDetail) card.append(detail);
     box.append(card);
     let count = 0, cfg = c, shownAt = Date.now();
@@ -162,6 +168,15 @@ function show(id, found) {
       bp.textContent = pts == null ? String(count) : "+" + fmt(pts);
       bs.textContent = pts == null ? `${count} lần đóng góp · thầy chưa công bố mức quy đổi`
         : `${count} lần đóng góp × ${fmt(cfg.rate)} điểm` + (cfg.max > 0 ? ` (tối đa ${fmt(cfg.max)})` : "");
+      const qt = cfg.qt;
+      if (qt && qt.tp) {
+        if (!qtTile) mkQt();
+        qh.textContent = (qt.ten || "Điểm quá trình") + (qt.chot ? "" : " (tạm tính)");
+        const r = processScore(diem, qt, pts || 0);
+        qp.textContent = r.val == null ? "–" : fmt(r.val); if (r.val != null) qp.append(el("small", null, " /10"));
+        qs.textContent = r.val == null ? "Chưa đủ điểm thành phần: " + r.missing.join(", ") + "."
+          : qtFormula(qt) + (qt.bonus && pts == null ? " (chưa có mức quy đổi điểm cộng)" : "") + ". Làm tròn đến 0,1.";
+      } else if (qtTile) { qtTile.remove(); qtTile = null; }
       if (Date.now() - shownAt > 2000) { bt.classList.remove("flash"); void bt.offsetWidth; bt.classList.add("flash"); }
     };
     unsubs.push(onSnapshot(doc(db, "classes", c.cid, "students", id), s => { count = (s.data() || {}).bonus || 0; render(); }, console.error));

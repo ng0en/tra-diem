@@ -48,3 +48,15 @@ export function bonusPoints(count, cfg) {
   return Math.round(p * 100) / 100;
 }
 export const fmt = x => (x == null ? "–" : String(x).replace(".", ","));
+
+// Điểm quá trình: tổng (điểm thành phần × trọng số) + điểm cộng, tối đa qt.max, làm tròn 0,1 ở bước cuối
+export function processScore(diem, qt, bonus) {
+  if (!qt || !qt.tp) return null;
+  const missing = []; let s = 0;
+  for (const [k, w] of Object.entries(qt.tp)) { const v = (diem || {})[k]; if (v == null) missing.push(k); else s += v * w; }
+  if (missing.length) return {val: null, missing};
+  if (qt.bonus && bonus > 0) s += bonus;
+  if (qt.max > 0) s = Math.min(s, qt.max);
+  return {val: Math.round(s * 10 + 1e-9) / 10, missing};
+}
+export const qtFormula = qt => Object.entries(qt.tp).map(([k, w]) => String(w).replace(".", ",") + " × " + k).join(" + ") + (qt.bonus ? " + điểm cộng" : "");
