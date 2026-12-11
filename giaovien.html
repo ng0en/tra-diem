@@ -102,7 +102,7 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore, doc, setDoc, increment, collection, onSnapshot, writeBatch, serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig, TEACHER_EMAIL, SITE} from "./firebase-config.js";
-import {normName, bonusPoints, fmt, processScore} from "./common.js";
+import {normName, bonusPoints, fmt, processScore, getQt} from "./common.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -163,7 +163,7 @@ function err(e) { console.error(e); alert2("Lỗi Firestore: " + e.code + " – 
 
 function render() {
   const th = $("th"); th.textContent = ""; const hr = el("tr");
-  [["STT", "n"], ["MSSV", "hide-s"], ["Họ và tên"], ["Lớp", "hide-s"], ...cols.map(c => [c, "n hide-s"]), ["Đóng góp", "n"], ["Điểm cộng", "n"], ...(cls && cls.qt ? [["Quá trình", "n"]] : []), [""]].forEach(([t, c]) => hr.append(el("th", c, t)));
+  [["STT", "n"], ["MSSV", "hide-s"], ["Họ và tên"], ["Lớp", "hide-s"], ...cols.map(c => [c, "n hide-s"]), ["Đóng góp", "n"], ["Điểm cộng", "n"], ...(getQt(cls) ? [["Quá trình", "n"]] : []), [""]].forEach(([t, c]) => hr.append(el("th", c, t)));
   th.append(hr);
   const q = normName($("q").value), lop = $("lop").value, sort = $("sort").value;
   let rows = roster.filter(r => (!lop || r.lop === lop) && (!q || r.key.includes(q)));
@@ -177,7 +177,7 @@ function render() {
     td(r.stt, "n"); td(r.mssv, "hide-s"); td(r.name); td(r.lop, "hide-s");
     cols.forEach(k => { const v = (r.diem || {})[k]; td(v == null ? "–" : fmt(v), "n hide-s"); });
     td(c, "n cnt"); td(p == null ? "–" : "+" + fmt(p), "n pts");
-    if (cls && cls.qt) { const q = processScore(r.diem, cls.qt, p || 0); td(q.val == null ? "–" : fmt(q.val), "n"); }
+    if (getQt(cls)) { const q = processScore(r.diem, getQt(cls), p || 0); td(q.val == null ? "–" : fmt(q.val) + (q.partial ? "*" : ""), "n"); }
     const a = td("", "act");
     const mi = el("button", "minus", "−1"); mi.title = "Bớt 1 lần"; mi.disabled = c <= 0; mi.onclick = () => add(r, -1);
     const pl = el("button", "plus", "+1"); pl.title = "Ghi nhận 1 lần đóng góp"; pl.onclick = () => add(r, 1);
@@ -217,9 +217,9 @@ $("hide").onclick = () => cid && setDoc(doc(db, "classes", cid), {rate: 0, max: 
 $("csv").onclick = () => {
   if (!cid) return;
   const esc = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-  const lines = [["STT", "MSSV", "Họ và tên", "Lớp", ...cols, "Số lần đóng góp", "Điểm cộng", ...(cls && cls.qt ? [cls.qt.ten || "Điểm quá trình"] : [])].map(esc).join(",")];
+  const lines = [["STT", "MSSV", "Họ và tên", "Lớp", ...cols, "Số lần đóng góp", "Điểm cộng", ...(getQt(cls) ? [(getQt(cls).ten || "Điểm quá trình") + " (tạm tính)"] : [])].map(esc).join(",")];
   [...roster].sort((a, b) => a.stt - b.stt).forEach(r => { const c = bonus[r.id] || 0, p = bonusPoints(c, cls);
-    lines.push([r.stt, r.mssv, r.name, r.lop, ...cols.map(k => (r.diem || {})[k] == null ? "" : fmt(r.diem[k])), c, p == null ? "" : fmt(p), ...(cls && cls.qt ? [(q => q.val == null ? "" : fmt(q.val))(processScore(r.diem, cls.qt, p || 0))] : [])].map(esc).join(",")); });
+    lines.push([r.stt, r.mssv, r.name, r.lop, ...cols.map(k => (r.diem || {})[k] == null ? "" : fmt(r.diem[k])), c, p == null ? "" : fmt(p), ...(getQt(cls) ? [(q => q.val == null ? "" : fmt(q.val))(processScore(r.diem, getQt(cls), p || 0))] : [])].map(esc).join(",")); });
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], {type: "text/csv"}));
   a.download = `diem-cong-${(cls && (cls.ma + "-N" + cls.nhom)) || cid}-${new Date().toLocaleDateString("vi-VN").replace(/\//g, "-")}.csv`; a.click();
 };

@@ -49,14 +49,22 @@ export function bonusPoints(count, cfg) {
 }
 export const fmt = x => (x == null ? "–" : String(x).replace(".", ","));
 
-// Điểm quá trình: tổng (điểm thành phần × trọng số) + điểm cộng, tối đa qt.max, làm tròn 0,1 ở bước cuối
+// Điểm quá trình: tổng (điểm thành phần × trọng số) + điểm cộng, tối đa qt.max, làm tròn 0,1 ở bước cuối.
+// Thiếu thành phần: tạm tính trên các thành phần đã có (chia lại theo tổng trọng số đã có), partial = true.
+export const DEFAULT_QT = {ten: "Điểm quá trình", tp: {"Chuyên cần": 0.2, "Kiểm tra 1": 0.4, "Kiểm tra 2": 0.4}, bonus: true, max: 10, chot: false};
+export function getQt(c) {
+  if (c && c.qt && c.qt.tp) return c.qt;
+  if (c && Array.isArray(c.cot) && c.cot.includes("Kiểm tra 2")) return DEFAULT_QT;
+  return null;
+}
 export function processScore(diem, qt, bonus) {
   if (!qt || !qt.tp) return null;
-  const missing = []; let s = 0;
-  for (const [k, w] of Object.entries(qt.tp)) { const v = (diem || {})[k]; if (v == null) missing.push(k); else s += v * w; }
-  if (missing.length) return {val: null, missing};
+  const missing = []; let s = 0, wHave = 0, wAll = 0;
+  for (const [k, w] of Object.entries(qt.tp)) { wAll += w; const v = (diem || {})[k]; if (v == null) missing.push(k); else { s += v * w; wHave += w; } }
+  if (!wHave) return {val: null, missing, partial: true};
+  s = s * wAll / wHave;
   if (qt.bonus && bonus > 0) s += bonus;
   if (qt.max > 0) s = Math.min(s, qt.max);
-  return {val: Math.round(s * 10 + 1e-9) / 10, missing};
+  return {val: Math.round(s * 10 + 1e-9) / 10, missing, partial: missing.length > 0};
 }
 export const qtFormula = qt => Object.entries(qt.tp).map(([k, w]) => String(w).replace(".", ",") + " × " + k).join(" + ") + (qt.bonus ? " + điểm cộng" : "");
